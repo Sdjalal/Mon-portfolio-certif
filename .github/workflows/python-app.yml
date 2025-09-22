@@ -1,0 +1,161 @@
+# This workflow will install Python dependencies, run tests and lint with a single version of Python
+# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
+
+name: Python application
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+from zipfile import ZipFile
+from io import BytesIO
+
+# Contenu des fichiers
+index_html = """<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Mon Portfolio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Mon Portfolio</h1>
+    <nav>
+      <a href="#">Accueil</a>
+      <a href="#">À propos</a>
+      <a href="#">Projets</a>
+      <a href="#certifications">Certifications</a>
+      <a href="#">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Section Certifications -->
+    <section id="certifications">
+      <h2>Mes Certifications</h2>
+
+      <form id="certificationForm">
+        <input type="text" id="certTitle" placeholder="Titre de la certification" required />
+        <input type="file" id="certFile" accept=".pdf,.jpg,.png" required />
+        <button type="submit">Ajouter</button>
+      </form>
+
+      <ul id="certList"></ul>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
+"""
+
+style_css = """body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+
+header {
+  background-color: #222;
+  color: #fff;
+  padding: 15px;
+  text-align: center;
+}
+
+nav a {
+  color: white;
+  margin: 0 10px;
+  text-decoration: none;
+}
+
+main {
+  padding: 20px;
+}
+
+form {
+  margin-bottom: 20px;
+}
+
+input, button {
+  margin-right: 10px;
+}
+
+ul {
+  list-style-type: none;
+  padding: 0;
+}
+
+li {
+  margin-bottom: 10px;
+}
+"""
+
+script_js = """// Charger les certifications depuis le localStorage
+window.addEventListener('DOMContentLoaded', () => {
+  const storedCerts = JSON.parse(localStorage.getItem('certifications')) || [];
+  storedCerts.forEach(displayCertification);
+});
+
+document.getElementById('certificationForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const title = document.getElementById('certTitle').value;
+  const fileInput = document.getElementById('certFile');
+  const file = fileInput.files[0];
+
+  if (!file) return alert("Veuillez sélectionner un fichier.");
+
+  // Lire le fichier en base64
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    const base64 = event.target.result;
+
+    const cert = {
+      title: title,
+      fileName: file.name,
+      fileData: base64
+    };
+
+    // Sauvegarde dans localStorage
+    const current = JSON.parse(localStorage.getItem('certifications')) || [];
+    current.push(cert);
+    localStorage.setItem('certifications', JSON.stringify(current));
+
+    displayCertification(cert);
+
+    // Réinitialise le formulaire
+    document.getElementById('certificationForm').reset();
+  };
+  reader.readAsDataURL(file);
+});
+
+function displayCertification(cert) {
+  const list = document.getElementById('certList');
+  const li = document.createElement('li');
+
+  const link = document.createElement('a');
+  link.href = cert.fileData;
+  link.download = cert.fileName;
+  link.target = "_blank";
+  link.textContent = `${cert.title} (${cert.fileName})`;
+
+  li.appendChild(link);
+  list.appendChild(li);
+}
+"""
+
+# Création du fichier zip
+with ZipFile("portfolio-certifications.zip", 'w') as zipf:
+    zipf.writestr("index.html", index_html)
+    zipf.writestr("style.css", style_css)
+    zipf.writestr("script.js", script_js)
+
+print("✅ Fichier ZIP créé : portfolio-certifications.zip")
+
